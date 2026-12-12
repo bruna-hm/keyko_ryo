@@ -17,9 +17,10 @@
 
     <div class="barra-acoes">
       <button type="button" id="botao-nova">Nova tag</button>
+      <button type="button" id="botao-nova-categoria" class="botao-secundario">Nova categoria</button>
     </div>
 
-    <ul id="lista-tags" class="lista-tags"></ul>
+    <div id="grupos"></div>
     <p id="vazio" hidden>Você ainda não criou nenhuma tag.</p>
   </main>
 
@@ -34,6 +35,9 @@
       <label for="descricao">Descrição</label>
       <textarea id="descricao" name="descricao" rows="2" maxlength="200"></textarea>
 
+      <label for="categoria">Categoria</label>
+      <select id="categoria" name="categoria"></select>
+
       <p class="rotulo-campo" id="rotulo-cor">Cor</p>
       <div id="paleta" class="paleta" role="radiogroup" aria-labelledby="rotulo-cor"></div>
 
@@ -43,6 +47,21 @@
       <div class="modal-botoes">
         <button type="button" id="botao-cancelar" class="botao-secundario">Cancelar</button>
         <button type="submit" id="botao-salvar">Salvar tag</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="modal-categoria" aria-labelledby="titulo-categoria">
+    <h2 id="titulo-categoria">Nova categoria</h2>
+    <form id="form-categoria">
+      <p id="mensagem-categoria" role="alert"></p>
+
+      <label for="nome-categoria">Nome da categoria</label>
+      <input id="nome-categoria" name="nome-categoria" type="text" maxlength="40" autocomplete="off" required>
+
+      <div class="modal-botoes">
+        <button type="button" id="botao-cancelar-categoria" class="botao-secundario">Cancelar</button>
+        <button type="submit" id="botao-salvar-categoria">Salvar</button>
       </div>
     </form>
   </dialog>

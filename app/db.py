@@ -41,12 +41,19 @@ def criar_tabelas(con):
                         status TEXT CHECK(status IN ('pago', 'pendente')) NOT NULL,
                         UNIQUE (aluno_id, mes_referencia)
                     );
+                    CREATE TABLE IF NOT EXISTS          categorias_tag (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+                        nome TEXT NOT NULL COLLATE NOCASE,
+                        UNIQUE (usuario_id, nome)
+                    );
                     CREATE TABLE IF NOT EXISTS tags (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
                         nome TEXT NOT NULL COLLATE NOCASE,
                         descricao TEXT,
                         cor TEXT NOT NULL,
+                        categoria_id INTEGER REFERENCES categorias_tag(id) ON DELETE SET NULL,
                         UNIQUE (usuario_id, nome)
                     );
                     CREATE TABLE IF NOT EXISTS aluno_tag (

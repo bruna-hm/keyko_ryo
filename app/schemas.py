@@ -1,6 +1,16 @@
 from pydantic import BaseModel, EmailStr, Field
 from typing import Literal
 
+class CategoriaTag(BaseModel):
+    id: int
+    nome: str
+
+class CategoriaTagCreate(BaseModel):
+    nome: str = Field(min_length=1, max_length=40)
+
+class CategoriaTagUpdate(BaseModel):
+    nome: str | None = Field(default=None, min_length=1, max_length=40)
+
 class TagResumo(BaseModel):
     id: int
     nome: str
@@ -8,16 +18,19 @@ class TagResumo(BaseModel):
 
 class Tag(TagResumo):
     descricao: str | None = None
+    categoria_id: int | None = None
 
 class TagCreate(BaseModel):
     nome: str = Field(min_length=1, max_length=40)
     descricao: str | None = Field(default=None, max_length=200)
     cor: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    categoria_id: int | None = None
 
 class TagUpdate(BaseModel):
     nome: str | None = Field(default=None, min_length=1, max_length=40)
     descricao: str | None = Field(default=None, max_length=200)
     cor: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    categoria_id: int | None = None
 
 class TagsDoObjeto(BaseModel):
     tag_ids: list[int]

@@ -31,3 +31,27 @@ export async function definirTagsDoObjeto(tipo, objetoId, tagIds) {
         body: JSON.stringify({ tag_ids: tagIds }),
     });
 }
+
+export async function listarCategorias() {
+    return await chamarApi("/tags/categorias");
+}
+
+export async function criarCategoria(dados) {
+    return await chamarApi("/tags/categorias", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados),
+    });
+}
+
+export async function editarCategoria(id, campos) {
+    return await chamarApi(`/tags/categorias/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(campos),
+    });
+}
+
+export async function excluirCategoria(id) {
+    return await chamarApi(`/tags/categorias/${id}`, { method: "DELETE" });
+}

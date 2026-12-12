@@ -1,5 +1,14 @@
 import "./topbar.js";
-import { listarTags, criarTag, editarTag, excluirTag } from "../api/tags.js";
+import {
+    listarTags,
+    criarTag,
+    editarTag,
+    excluirTag,
+    listarCategorias,
+    criarCategoria,
+    editarCategoria,
+    excluirCategoria,
+} from "../api/tags.js";
 import { lerToken, apagarToken } from "../api/token.js";
 import { criarChip } from "./chips.js";
 
@@ -16,25 +25,37 @@ const PALETA = [
     { nome: "Ardósia", cor: "#64748B" },
 ];
 
-const lista = document.querySelector("#lista-tags");
+const grupos = document.querySelector("#grupos");
 const mensagem = document.querySelector("#mensagem");
 const vazio = document.querySelector("#vazio");
 const botaoSair = document.querySelector("#botao-sair");
 const botaoNova = document.querySelector("#botao-nova");
+const botaoNovaCategoria = document.querySelector("#botao-nova-categoria");
 
-const modal = document.querySelector("#modal-tag");
+const modalTag = document.querySelector("#modal-tag");
 const tituloFormulario = document.querySelector("#titulo-formulario");
 const mensagemModal = document.querySelector("#mensagem-modal");
 const formTag = document.querySelector("#form-tag");
 const campoNome = document.querySelector("#nome");
 const campoDescricao = document.querySelector("#descricao");
+const campoCategoria = document.querySelector("#categoria");
 const paleta = document.querySelector("#paleta");
 const previa = document.querySelector("#previa");
 const botaoSalvar = document.querySelector("#botao-salvar");
 const botaoCancelar = document.querySelector("#botao-cancelar");
 
+const modalCategoria = document.querySelector("#modal-categoria");
+const tituloCategoria = document.querySelector("#titulo-categoria");
+const mensagemCategoria = document.querySelector("#mensagem-categoria");
+const formCategoria = document.querySelector("#form-categoria");
+const campoNomeCategoria = document.querySelector("#nome-categoria");
+const botaoSalvarCategoria = document.querySelector("#botao-salvar-categoria");
+const botaoCancelarCategoria = document.querySelector("#botao-cancelar-categoria");
+
 let tags = [];
+let categorias = [];
 let tagEmEdicao = null;
+let categoriaEmEdicao = null;
 
 function irParaLogin() {
     window.location.replace("./login.html");
@@ -98,6 +119,14 @@ function atualizarPrevia() {
     );
 }
 
+function preencherCategorias(selecionada) {
+    campoCategoria.replaceChildren(new Option("Sem categoria", ""));
+    for (const categoria of categorias) {
+        campoCategoria.append(new Option(categoria.nome, String(categoria.id)));
+    }
+    campoCategoria.value = selecionada == null ? "" : String(selecionada);
+}
+
 function montarCartao(tag) {
     const item = document.createElement("li");
     item.className = "cartao-tag";
@@ -133,23 +162,92 @@ function montarCartao(tag) {
     return item;
 }
 
-function mostrarTags() {
-    lista.replaceChildren();
-    vazio.hidden = tags.length > 0;
-    for (const tag of tags) {
-        lista.append(montarCartao(tag));
+function montarGrupo(titulo, tagsDoGrupo, categoria) {
+    const secao = document.createElement("section");
+    secao.className = "grupo-tags";
+
+    if (titulo) {
+        secao.setAttribute("aria-label", titulo);
+
+        const cabecalho = document.createElement("div");
+        cabecalho.className = "cabecalho-grupo";
+
+        const nome = document.createElement("h2");
+        nome.textContent = titulo;
+
+        const contador = document.createElement("span");
+        contador.className = "contador-grupo";
+        contador.textContent = `${tagsDoGrupo.length} ${tagsDoGrupo.length === 1 ? "tag" : "tags"}`;
+
+        cabecalho.append(nome, contador);
+
+        if (categoria) {
+            const botaoRenomear = document.createElement("button");
+            botaoRenomear.type = "button";
+            botaoRenomear.className = "botao-secundario";
+            botaoRenomear.textContent = "Renomear";
+            botaoRenomear.setAttribute("aria-label", `Renomear a categoria ${categoria.nome}`);
+            botaoRenomear.addEventListener("click", () => abrirRenomearCategoria(categoria));
+
+            const botaoExcluirCategoria = document.createElement("button");
+            botaoExcluirCategoria.type = "button";
+            botaoExcluirCategoria.className = "botao-excluir";
+            botaoExcluirCategoria.textContent = "Excluir categoria";
+            botaoExcluirCategoria.setAttribute("aria-label", `Excluir a categoria ${categoria.nome}`);
+            botaoExcluirCategoria.addEventListener("click", () => confirmarExclusaoCategoria(categoria));
+
+            const acoes = document.createElement("div");
+            acoes.className = "acoes-grupo";
+            acoes.append(botaoRenomear, botaoExcluirCategoria);
+            cabecalho.append(acoes);
+        }
+
+        secao.append(cabecalho);
+    }
+
+    if (tagsDoGrupo.length === 0) {
+        const aviso = document.createElement("p");
+        aviso.className = "grupo-vazio";
+        aviso.textContent = "Nenhuma tag nesta categoria.";
+        secao.append(aviso);
+    } else {
+        const lista = document.createElement("ul");
+        lista.className = "lista-tags";
+        for (const tag of tagsDoGrupo) {
+            lista.append(montarCartao(tag));
+        }
+        secao.append(lista);
+    }
+
+    return secao;
+}
+
+function mostrar() {
+    grupos.replaceChildren();
+    vazio.hidden = tags.length > 0 || categorias.length > 0;
+
+    for (const categoria of categorias) {
+        const doGrupo = tags.filter((tag) => tag.categoria_id === categoria.id);
+        grupos.append(montarGrupo(categoria.nome, doGrupo, categoria));
+    }
+
+    const semCategoria = tags.filter((tag) => tag.categoria_id == null);
+    if (semCategoria.length > 0) {
+        const titulo = categorias.length > 0 ? "Sem categoria" : null;
+        grupos.append(montarGrupo(titulo, semCategoria, null));
     }
 }
 
 function abrirNova() {
     tagEmEdicao = null;
     formTag.reset();
+    preencherCategorias(null);
     selecionarCor(PALETA[0].cor);
     tituloFormulario.textContent = "Nova tag";
     botaoSalvar.textContent = "Salvar tag";
     mensagemModal.textContent = "";
     atualizarPrevia();
-    modal.showModal();
+    modalTag.showModal();
     campoNome.focus();
 }
 
@@ -157,12 +255,30 @@ function abrirEdicao(tag) {
     tagEmEdicao = tag;
     campoNome.value = tag.nome;
     campoDescricao.value = tag.descricao ?? "";
+    preencherCategorias(tag.categoria_id);
     selecionarCor(tag.cor);
     tituloFormulario.textContent = "Editar tag";
     botaoSalvar.textContent = "Salvar";
     mensagemModal.textContent = "";
     atualizarPrevia();
-    modal.showModal();
+    modalTag.showModal();
+}
+
+function abrirNovaCategoria() {
+    categoriaEmEdicao = null;
+    formCategoria.reset();
+    tituloCategoria.textContent = "Nova categoria";
+    mensagemCategoria.textContent = "";
+    modalCategoria.showModal();
+    campoNomeCategoria.focus();
+}
+
+function abrirRenomearCategoria(categoria) {
+    categoriaEmEdicao = categoria;
+    campoNomeCategoria.value = categoria.nome;
+    tituloCategoria.textContent = "Renomear categoria";
+    mensagemCategoria.textContent = "";
+    modalCategoria.showModal();
 }
 
 async function confirmarExclusao(tag) {
@@ -176,16 +292,33 @@ async function confirmarExclusao(tag) {
     mensagem.textContent = "";
     try {
         await excluirTag(tag.id);
-        await carregarTags();
+        await carregar();
     } catch (erro) {
         tratarErro(erro, "Não foi possível excluir a tag.");
     }
 }
 
-async function carregarTags() {
+async function confirmarExclusaoCategoria(categoria) {
+    const confirmado = window.confirm(
+        `Excluir a categoria "${categoria.nome}"? As tags dela não serão apagadas e ficarão sem categoria.`
+    );
+    if (!confirmado) {
+        return;
+    }
+
+    mensagem.textContent = "";
     try {
-        tags = await listarTags();
-        mostrarTags();
+        await excluirCategoria(categoria.id);
+        await carregar();
+    } catch (erro) {
+        tratarErro(erro, "Não foi possível excluir a categoria.");
+    }
+}
+
+async function carregar() {
+    try {
+        [categorias, tags] = await Promise.all([listarCategorias(), listarTags()]);
+        mostrar();
     } catch (erro) {
         tratarErro(erro, "Não foi possível carregar as tags.");
     }
@@ -197,7 +330,7 @@ async function iniciar() {
         return;
     }
     montarPaleta();
-    await carregarTags();
+    await carregar();
 }
 
 botaoSair.addEventListener("click", () => {
@@ -206,8 +339,10 @@ botaoSair.addEventListener("click", () => {
 });
 
 botaoNova.addEventListener("click", abrirNova);
+botaoNovaCategoria.addEventListener("click", abrirNovaCategoria);
 
-botaoCancelar.addEventListener("click", () => modal.close());
+botaoCancelar.addEventListener("click", () => modalTag.close());
+botaoCancelarCategoria.addEventListener("click", () => modalCategoria.close());
 
 campoNome.addEventListener("input", atualizarPrevia);
 paleta.addEventListener("change", atualizarPrevia);
@@ -221,6 +356,7 @@ formTag.addEventListener("submit", async (evento) => {
         nome: campoNome.value.trim(),
         descricao: campoDescricao.value.trim() || null,
         cor: corSelecionada(),
+        categoria_id: campoCategoria.value ? Number(campoCategoria.value) : null,
     };
 
     try {
@@ -229,12 +365,34 @@ formTag.addEventListener("submit", async (evento) => {
         } else {
             await criarTag(dados);
         }
-        modal.close();
-        await carregarTags();
+        modalTag.close();
+        await carregar();
     } catch (erro) {
         tratarErro(erro, "Não foi possível salvar a tag.", mensagemModal);
     } finally {
         botaoSalvar.disabled = false;
+    }
+});
+
+formCategoria.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    mensagemCategoria.textContent = "";
+    botaoSalvarCategoria.disabled = true;
+
+    const dados = { nome: campoNomeCategoria.value.trim() };
+
+    try {
+        if (categoriaEmEdicao) {
+            await editarCategoria(categoriaEmEdicao.id, dados);
+        } else {
+            await criarCategoria(dados);
+        }
+        modalCategoria.close();
+        await carregar();
+    } catch (erro) {
+        tratarErro(erro, "Não foi possível salvar a categoria.", mensagemCategoria);
+    } finally {
+        botaoSalvarCategoria.disabled = false;
     }
 });
 

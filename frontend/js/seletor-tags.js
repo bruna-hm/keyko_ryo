@@ -1,4 +1,4 @@
-import { listarTags, definirTagsDoObjeto } from "../api/tags.js";
+import { listarTags, listarCategorias, definirTagsDoObjeto } from "../api/tags.js";
 import { apagarToken } from "../api/token.js";
 import { criarChip } from "./chips.js";
 
@@ -81,6 +81,66 @@ function criarDialogo() {
     dialogo.querySelector("form").addEventListener("submit", salvar);
 }
 
+function montarItem(tag, marcadas) {
+    const rotulo = document.createElement("label");
+    rotulo.className = "seletor-item";
+
+    const caixa = document.createElement("input");
+    caixa.type = "checkbox";
+    caixa.value = tag.id;
+    caixa.checked = marcadas.has(tag.id);
+
+    rotulo.append(caixa, criarChip(tag));
+
+    if (tag.descricao) {
+        const descricao = document.createElement("span");
+        descricao.className = "seletor-descricao";
+        descricao.textContent = tag.descricao;
+        rotulo.append(descricao);
+    }
+    return rotulo;
+}
+
+function montarGrupo(nomeDoGrupo, tagsDoGrupo, marcadas) {
+    const detalhes = document.createElement("details");
+    detalhes.className = "seletor-grupo";
+
+    const resumo = document.createElement("summary");
+    const nome = document.createElement("span");
+    nome.textContent = nomeDoGrupo;
+    const contador = document.createElement("span");
+    contador.className = "seletor-contador";
+    resumo.append(nome, contador);
+
+    const corpo = document.createElement("div");
+    corpo.className = "seletor-grupo-corpo";
+    for (const tag of tagsDoGrupo) {
+        corpo.append(montarItem(tag, marcadas));
+    }
+
+    function atualizarContador() {
+        const total = corpo.querySelectorAll("input:checked").length;
+        contador.hidden = total === 0;
+        contador.textContent = total === 1 ? "1 marcada" : `${total} marcadas`;
+    }
+    corpo.addEventListener("change", atualizarContador);
+    atualizarContador();
+
+    detalhes.addEventListener("toggle", () => {
+        if (!detalhes.open) {
+            return;
+        }
+        for (const outro of lista.querySelectorAll("details.seletor-grupo")) {
+            if (outro !== detalhes) {
+                outro.open = false;
+            }
+        }
+    });
+
+    detalhes.append(resumo, corpo);
+    return detalhes;
+}
+
 export async function abrirSeletorTags({ tipo, objetoId, titulo: texto, tagsAtuais, aoSalvar }) {
     if (!dialogo) {
         criarDialogo();
@@ -90,32 +150,31 @@ export async function abrirSeletorTags({ tipo, objetoId, titulo: texto, tagsAtua
     titulo.textContent = texto;
     mensagemErro.textContent = "";
     vazio.hidden = true;
-    for (const item of lista.querySelectorAll(".seletor-item")) {
-        item.remove();
+    for (const elemento of [...lista.children]) {
+        if (elemento.tagName !== "LEGEND") {
+            elemento.remove();
+        }
     }
 
     try {
-        const todas = await listarTags();
+        const [todas, categorias] = await Promise.all([listarTags(), listarCategorias()]);
         const marcadas = new Set((tagsAtuais ?? []).map((tag) => tag.id));
 
-        for (const tag of todas) {
-            const rotulo = document.createElement("label");
-            rotulo.className = "seletor-item";
-
-            const caixa = document.createElement("input");
-            caixa.type = "checkbox";
-            caixa.value = tag.id;
-            caixa.checked = marcadas.has(tag.id);
-
-            rotulo.append(caixa, criarChip(tag));
-
-            if (tag.descricao) {
-                const descricao = document.createElement("span");
-                descricao.className = "seletor-descricao";
-                descricao.textContent = tag.descricao;
-                rotulo.append(descricao);
+        if (categorias.length === 0) {
+            for (const tag of todas) {
+                lista.append(montarItem(tag, marcadas));
             }
-            lista.append(rotulo);
+        } else {
+            for (const categoria of categorias) {
+                const doGrupo = todas.filter((tag) => tag.categoria_id === categoria.id);
+                if (doGrupo.length > 0) {
+                    lista.append(montarGrupo(categoria.nome, doGrupo, marcadas));
+                }
+            }
+            const semCategoria = todas.filter((tag) => tag.categoria_id == null);
+            if (semCategoria.length > 0) {
+                lista.append(montarGrupo("Sem categoria", semCategoria, marcadas));
+            }
         }
 
         vazio.hidden = todas.length > 0;

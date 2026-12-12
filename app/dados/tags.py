@@ -7,11 +7,64 @@ LIGACOES = {
     "pagamento": ("pagamento_tag", "pagamento_id"),
 }
 
-def criar_tag(nome, descricao, cor, usuario_id):
+def criar_categoria(nome, usuario_id):
     con = connect_db()
     try:
         cursor = con.cursor()
-        cursor.execute("INSERT INTO tags (nome, descricao, cor, usuario_id) VALUES (?, ?, ?, ?)", (nome, descricao, cor, usuario_id))
+        cursor.execute("INSERT INTO categorias_tag (nome, usuario_id) VALUES (?, ?)", (nome, usuario_id))
+        con.commit()
+        return cursor.lastrowid
+    except sqlite3.IntegrityError:
+        raise ValueError("Você já tem uma categoria com esse nome")
+    finally:
+        con.close()
+
+def listar_categorias(usuario_id):
+    con = connect_db()
+    try:
+        cursor = con.cursor()
+        cursor.execute("SELECT id, nome FROM categorias_tag WHERE usuario_id = ? ORDER BY nome", (usuario_id,))
+        return cursor.fetchall()
+    finally:
+        con.close()
+
+def buscar_categoria(categoria_id, usuario_id):
+    con = connect_db()
+    try:
+        cursor = con.cursor()
+        cursor.execute("SELECT id, nome FROM categorias_tag WHERE id = ? AND usuario_id = ?", (categoria_id, usuario_id))
+        return cursor.fetchone()
+    finally:
+        con.close()
+
+def editar_nome_categoria(categoria_id, nome, usuario_id):
+    con = connect_db()
+    try:
+        cursor = con.cursor()
+        cursor.execute("UPDATE categorias_tag SET nome = ? WHERE id = ? AND usuario_id = ?", (nome, categoria_id, usuario_id))
+        con.commit()
+    except sqlite3.IntegrityError:
+        raise ValueError("Você já tem uma categoria com esse nome")
+    finally:
+        con.close()
+
+def excluir_categoria(categoria_id, usuario_id):
+    con = connect_db()
+    try:
+        cursor = con.cursor()
+        cursor.execute("DELETE FROM categorias_tag WHERE id = ? AND usuario_id = ?", (categoria_id, usuario_id))
+        con.commit()
+    finally:
+        con.close()
+
+def criar_tag(nome, descricao, cor, categoria_id, usuario_id):
+    con = connect_db()
+    try:
+        cursor = con.cursor()
+        cursor.execute(
+            "INSERT INTO tags (nome, descricao, cor, categoria_id, usuario_id) VALUES (?, ?, ?, ?, ?)",
+            (nome, descricao, cor, categoria_id, usuario_id),
+        )
         con.commit()
         return cursor.lastrowid
     except sqlite3.IntegrityError:
@@ -23,7 +76,7 @@ def listar_tags(usuario_id):
     con = connect_db()
     try:
         cursor = con.cursor()
-        cursor.execute("SELECT id, nome, descricao, cor FROM tags WHERE usuario_id = ? ORDER BY nome", (usuario_id,))
+        cursor.execute("SELECT id, nome, descricao, cor, categoria_id FROM tags WHERE usuario_id = ? ORDER BY nome", (usuario_id,))
         return cursor.fetchall()
     finally:
         con.close()
@@ -32,7 +85,7 @@ def buscar_tag(tag_id, usuario_id):
     con = connect_db()
     try:
         cursor = con.cursor()
-        cursor.execute("SELECT id, nome, descricao, cor FROM tags WHERE id = ? AND usuario_id = ?", (tag_id, usuario_id))
+        cursor.execute("SELECT id, nome, descricao, cor, categoria_id FROM tags WHERE id = ? AND usuario_id = ?", (tag_id, usuario_id))
         return cursor.fetchone()
     finally:
         con.close()
@@ -62,6 +115,15 @@ def editar_cor_tag(tag_id, cor, usuario_id):
     try:
         cursor = con.cursor()
         cursor.execute("UPDATE tags SET cor = ? WHERE id = ? AND usuario_id = ?", (cor, tag_id, usuario_id))
+        con.commit()
+    finally:
+        con.close()
+
+def editar_categoria_tag(tag_id, categoria_id, usuario_id):
+    con = connect_db()
+    try:
+        cursor = con.cursor()
+        cursor.execute("UPDATE tags SET categoria_id = ? WHERE id = ? AND usuario_id = ?", (categoria_id, tag_id, usuario_id))
         con.commit()
     finally:
         con.close()
